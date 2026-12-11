@@ -4,14 +4,14 @@
 
 <p align="center">
   <a href="https://pessoa736.github.io"><code>pessoa736.github.io</code></a>&nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="https://www.linkedin.com/in/davi-dos-santos-passos-b80089317/"><code>linkedin</code></a>&nbsp;&nbsp;
+  <a href="https://www.linkedin.com/in/davi-dos-santos-passos-b80089317/"><code>linkedin</code></a>
 </p>
 
 <br>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/s-stack.svg"><img src="assets/light/s-stack.svg" alt="01 Stack" width="100%"></picture>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack.svg"><img src="assets/light/stack.svg" alt="Stack: Lua, Rust, TypeScript; also C, Python, JavaScript, Astro" width="100%"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack.svg"><img src="assets/light/stack.svg" alt="Stack: Lua, Rust, TypeScript, C, Python, JavaScript, HTML, CSS, React, Next.js, Astro, Tailwind CSS, Node.js, pnpm, GLFW, Rhai, QEMU, CMake, GCC / Make, PyTorch, MQTT, Mosquitto, Git, GitHub, Actions, Docker, LuaRocks, Arch Linux, Hyprland, Neovim, VS Code, Claude Code" width="100%"></picture></p>
 
 <br>
 

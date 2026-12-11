@@ -4,6 +4,7 @@
 Edite os dados abaixo (PROJECTS, LIBRARIES, ARCHIVE, STACK) e rode:
     python3 assets/build.py
 """
+import json
 import math
 import os
 import textwrap
@@ -49,12 +50,44 @@ ARCHIVE = [
     ("puddingMoon", "Lua", "First language design attempt, pure Lua 5.4."),
     ("tic80-projetos", "Lua", "Old TIC-80 projects, 2020 to 2024."),
 ]
+# Grupos do quadro Stack: (rótulo, [(slug do Simple Icons ou None, nome)]).
+# Os ícones vêm de assets/icons.json; slug None desenha um ícone genérico.
 STACK = [
-    ("primary", ["Lua", "Rust", "TypeScript"]),
-    ("also", ["C", "Python", "JavaScript", "Astro"]),
+    ("languages", [("lua", "Lua"), ("rust", "Rust"), ("typescript", "TypeScript"), ("c", "C"),
+                   ("python", "Python"), ("javascript", "JavaScript"), ("html5", "HTML"), ("css", "CSS")]),
+    ("web", [("react", "React"), ("nextdotjs", "Next.js"), ("astro", "Astro"), ("tailwindcss", "Tailwind CSS"),
+             ("nodedotjs", "Node.js"), ("pnpm", "pnpm")]),
+    ("systems", [(None, "GLFW"), (None, "Rhai"),
+                            ("qemu", "QEMU"), ("cmake", "CMake"), ("gnu", "GCC / Make")]),
+    ("ml & iot", [("pytorch", "PyTorch"), ("mqtt", "MQTT"), ("eclipsemosquitto", "Mosquitto")]),
+    ("tooling", [("git", "Git"), ("github", "GitHub"), ("githubactions", "Actions"), ("docker", "Docker"),
+                 (None, "LuaRocks"), ("archlinux", "Arch Linux"), ("hyprland", "Hyprland")]),
+    ("editors", [("neovim", "Neovim"), (None, "VS Code"), ("claude", "Claude Code")]),
 ]
-AREAS = ["language design & DSLs", "web frameworks & HTTP", "2D graphics / OpenGL",
+AREAS = ["language design & DSLs", "web frameworks & HTTP", "2D graphics",
          "kernels & low-level", "deep learning"]
+
+with open(os.path.join(HERE, "icons.json"), encoding="utf-8") as _f:
+    ICONS = json.load(_f)
+
+
+def _lum(hexcolor):
+    r, g, b = (int(hexcolor[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    f = lambda v: v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+
+
+def contrast(a, b):
+    la, lb = sorted((_lum(a), _lum(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def icon_fill(slug, c):
+    """A cor da marca, ou a cor do texto se ela some no fundo."""
+    h = ICONS[slug]["hex"]
+    # No escuro, cores apagadas somem; no claro, só as quase brancas.
+    floor = 3 if _lum(c["bg"]) < 0.5 else 1.6
+    return h if contrast(h, c["bg"]) >= floor else c["text"]
 
 
 def lang_color(lang, theme):
@@ -140,25 +173,49 @@ def section(c, num, name, note):
     return svg(W, H, "".join(b), f"{num} {name}")
 
 
+def chip(x, y, slug, name, c, size=24):
+    """Um item: ícone (24x24 do Simple Icons, escalado) e nome. Devolve (svg, largura)."""
+    k = size / 24
+    if slug:
+        g = (f'<g transform="translate({x},{y - size + 4}) scale({k:.4f})">'
+             f'<path d="{ICONS[slug]["path"]}" fill="{icon_fill(slug, c)}"/></g>')
+    else:
+        g = (f'<rect x="{x + 1}" y="{y - size + 5}" width="{size - 2}" height="{size - 2}" rx="5" fill="none" stroke="{c["muted"]}"/>'
+             + t(x + size / 2, y - 1, name[0], 14, c["muted"], weight=600, anchor="middle"))
+    if slug is False:  # só texto (as áreas)
+        return t(x, y, name, 18, c["text"]), len(name) * 10.9
+    label = t(x + size + 10, y, name, 19, c["text"])
+    return g + label, size + 10 + len(name) * 11.5
+
+
 def stack(c, theme):
-    W, H = 1200, 196
-    b = [frame(W, H, c)]
-    col = [32, 330, 800]
-    heads = ["primary", "also used", "areas"]
-    for x, h in zip(col, heads):
-        b.append(t(x, 40, h, 15, c["muted"], extra='letter-spacing="1"'))
-    b.append(f'<path d="M24 56H{W-24}" stroke="{c["border"]}"/>')
-    for ci, (_, langs) in enumerate(STACK):
-        for i, l in enumerate(langs):
-            x = col[ci] + (i // 3) * 200
-            y = 94 + (i % 3) * 32
-            b.append(f'<circle cx="{x+6}" cy="{y-6}" r="6" fill="{lang_color(l, theme)}"/>')
-            b.append(t(x + 22, y, l, 19, c["text"]))
-    for i, a in enumerate(AREAS):
-        y = 88 + i * 22
-        b.append(t(col[2], y, f"— {a}", 17, c["text"]))
-    b.append(f'<path d="M{col[1]-24} 72V{H-20}M{col[2]-24} 72V{H-20}" stroke="{c["border"]}"/>')
-    return svg(W, H, "".join(b), "Stack: " + ", ".join(sum((l for _, l in STACK), [])))
+    W = 1200
+    x0, x1, gap, rowh = 236, W - 32, 32, 44
+    y = 48
+    body = []
+    groups = STACK + [("areas", [(False, a) for a in AREAS])]
+    for gi, (label, items) in enumerate(groups):
+        body.append(t(32, y, label, 16, c["muted"], extra='letter-spacing="1"'))
+        # Quantas linhas o grupo pede; depois reparte os itens por igual entre elas.
+        widths = [chip(0, 0, sl, n, c)[1] for sl, n in items]
+        lines, x = 1, x0
+        for w in widths:
+            if x + w > x1 and x > x0:
+                lines, x = lines + 1, x0
+            x += w + gap
+        per = math.ceil(len(items) / lines)
+        for i, (slug, name) in enumerate(items):
+            if i and i % per == 0:
+                y += rowh
+            x = x0 + sum(widths[j] + gap for j in range(i - i % per, i))
+            body.append(chip(x, y, slug, name, c)[0])
+        if gi < len(groups) - 1:
+            body.append(f'<path d="M24 {y + 20}H{W - 24}" stroke="{c["border"]}" stroke-opacity="0.6"/>')
+        y += rowh + 16
+    H = y - 16
+    head = [frame(W, H, c), f'<path d="M{x0 - 22} 20V{H - 20}" stroke="{c["border"]}"/>']
+    names = ", ".join(n for _, items in STACK for _, n in items)
+    return svg(W, H, "".join(head + body), "Stack: " + names)
 
 
 STATUS = {"active": "active", "early": "early stage", "experimental": "experimental",
@@ -224,11 +281,10 @@ def readme():
            f'<p align="center">{pic("header.svg", f"Davi (@{USER}): systems, graphics & language tooling", "100%")}</p>', "",
            '<p align="center">',
            f'  <a href="https://{USER}.github.io"><code>{USER}.github.io</code></a>&nbsp;&nbsp;·&nbsp;&nbsp;',
-           '  <a href="https://www.linkedin.com/in/davi-dos-santos-passos-b80089317/"><code>linkedin</code></a>&nbsp;&nbsp;·&nbsp;&nbsp;',
-           '  <a href="https://www.instagram.com/xpudding736/"><code>instagram</code></a>',
+           '  <a href="https://www.linkedin.com/in/davi-dos-santos-passos-b80089317/"><code>linkedin</code></a>',
            '</p>', "", "<br>", "",
            pic("s-stack.svg", "01 Stack", "100%"), "",
-           f'<p align="center">{pic("stack.svg", "Stack: Lua, Rust, TypeScript; also C, Python, JavaScript, Astro", "100%")}</p>', "", "<br>", "",
+           f'<p align="center">{pic("stack.svg", "Stack: " + ", ".join(n for _, items in STACK for _, n in items), "100%")}</p>', "", "<br>", "",
            pic("s-work.svg", "02 Selected work", "100%"), "", '<p align="center">']
     for i, (name, *_ , desc) in enumerate(PROJECTS):
         out.append("  " + pic(f"p-{name}.svg", f"{name}: {desc}", "49%", repo(name)) + ("&nbsp;" if i % 2 == 0 else "<br>"))
@@ -249,7 +305,7 @@ def readme():
 def main():
     for theme, c in THEMES.items():
         write(theme, "header.svg", header(c, theme))
-        write(theme, "s-stack.svg", section(c, "01", "Stack", "languages / areas"))
+        write(theme, "s-stack.svg", section(c, "01", "Stack", "languages / libraries / tools"))
         write(theme, "s-work.svg", section(c, "02", "Selected work", "active & recent"))
         write(theme, "s-libs.svg", section(c, "03", "Libraries", "lua"))
         write(theme, "s-archive.svg", section(c, "04", "Archive", "experiments / on hold"))

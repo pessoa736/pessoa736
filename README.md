@@ -33,7 +33,7 @@
 </p>
 <p>
   <picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack/g2.svg"><img src="assets/light/stack/g2.svg" alt="systems"></picture><br>
-  <a href="https://www.glfw.org"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack/glfw.svg"><img src="assets/light/stack/glfw.svg" alt="GLFW"></picture></a>
+  
   <a href="https://rhai.rs"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack/rhai.svg"><img src="assets/light/stack/rhai.svg" alt="Rhai"></picture></a>
   <a href="https://www.qemu.org"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack/qemu.svg"><img src="assets/light/stack/qemu.svg" alt="QEMU"></picture></a>
   <a href="https://cmake.org"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack/cmake.svg"><img src="assets/light/stack/cmake.svg" alt="CMake"></picture></a>

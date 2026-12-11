@@ -6,6 +6,7 @@ Edite os dados abaixo (PROJECTS, LIBRARIES, ARCHIVE, STACK) e rode:
 """
 import json
 import math
+import re
 import os
 import textwrap
 from xml.sax.saxutils import escape
@@ -57,12 +58,12 @@ STACK = [
                    ("python", "Python"), ("javascript", "JavaScript"), ("html5", "HTML"), ("css", "CSS")]),
     ("web", [("react", "React"), ("nextdotjs", "Next.js"), ("astro", "Astro"), ("tailwindcss", "Tailwind CSS"),
              ("nodedotjs", "Node.js"), ("pnpm", "pnpm")]),
-    ("systems", [(None, "GLFW"), (None, "Rhai"),
+    ("systems", [("glfw", "GLFW"), ("rhai", "Rhai"),
                             ("qemu", "QEMU"), ("cmake", "CMake"), ("gnu", "GCC / Make")]),
     ("ml & iot", [("pytorch", "PyTorch"), ("mqtt", "MQTT"), ("eclipsemosquitto", "Mosquitto")]),
     ("tooling", [("git", "Git"), ("github", "GitHub"), ("githubactions", "Actions"), ("docker", "Docker"),
-                 (None, "LuaRocks"), ("archlinux", "Arch Linux"), ("hyprland", "Hyprland")]),
-    ("editors", [("neovim", "Neovim"), (None, "VS Code"), ("claude", "Claude Code")]),
+                 ("luarocks", "LuaRocks"), ("archlinux", "Arch Linux"), ("hyprland", "Hyprland")]),
+    ("editors", [("neovim", "Neovim"), ("vscode", "VS Code"), ("claude", "Claude Code")]),
 ]
 AREAS = ["language design & DSLs", "web frameworks & HTTP", "2D graphics",
          "kernels & low-level", "deep learning"]
@@ -176,7 +177,15 @@ def section(c, num, name, note):
 def chip(x, y, slug, name, c, size=24):
     """Um item: ícone (24x24 do Simple Icons, escalado) e nome. Devolve (svg, largura)."""
     k = size / 24
-    if slug:
+    if slug and "svg" in ICONS[slug]:
+        # Logo colorido do próprio projeto: um <svg> aninhado, com ids prefixados.
+        ic = ICONS[slug]
+        inner = re.sub(r'id="([^"]+)"', rf'id="{slug}-\1"', ic["svg"].replace("xlink:href=", "href="))
+        inner = re.sub(r'url\(#([^)]+)\)', rf'url(#{slug}-\1)', inner)
+        inner = re.sub(r'href="#([^"]+)"', rf'href="#{slug}-\1"', inner)
+        g = (f'<svg x="{x}" y="{y - size + 4}" width="{size}" height="{size}" viewBox="{ic["viewBox"]}">'
+             f'{inner}</svg>')
+    elif slug:
         g = (f'<g transform="translate({x},{y - size + 4}) scale({k:.4f})">'
              f'<path d="{ICONS[slug]["path"]}" fill="{icon_fill(slug, c)}"/></g>')
     else:

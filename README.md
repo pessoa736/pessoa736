@@ -5,7 +5,6 @@
 <p align="center">
   <a href="https://pessoa736.github.io"><code>pessoa736.github.io</code></a>&nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="https://www.linkedin.com/in/davi-dos-santos-passos-b80089317/"><code>linkedin</code></a>&nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="https://www.instagram.com/xpudding736/"><code>instagram</code></a>
 </p>
 
 <br>

@@ -21,10 +21,14 @@ THEMES = {
                   text="#1f2328", muted="#59636e", faint="#afb8c1", accent="#862931", accent2="#862931"),
 }
 
-LANG = {"Lua": "#000080", "Rust": "#dea584", "TypeScript": "#3178c6", "C": "#555555",
-        "Python": "#3572a5", "JavaScript": "#f1e05a", "Astro": "#ff5a03", "Shell": "#89e051"}
-# Lua em azul-marinho some no fundo escuro.
-LANG_DARK = {"Lua": "#6b7cff", "C": "#a8b1bb"}
+# Linguagem do card -> ícone em icons.json.
+LANG_ICON = {"Lua": "lua", "Rust": "rust", "TypeScript": "typescript", "C": "c",
+             "Python": "python", "JavaScript": "javascript"}
+
+LINKS = [
+    ("website", f"{USER}.github.io", f"https://{USER}.github.io"),
+    ("linkedin", "davi-dos-santos-passos", "https://www.linkedin.com/in/davi-dos-santos-passos-b80089317/"),
+]
 
 MONO = "ui-monospace, 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, 'DejaVu Sans Mono', monospace"
 SANS = "-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
@@ -51,19 +55,41 @@ ARCHIVE = [
     ("puddingMoon", "Lua", "First language design attempt, pure Lua 5.4."),
     ("tic80-projetos", "Lua", "Old TIC-80 projects, 2020 to 2024."),
 ]
-# Grupos do quadro Stack: (rótulo, [(slug do Simple Icons ou None, nome)]).
-# Os ícones vêm de assets/icons.json; slug None desenha um ícone genérico.
+# Grupos do Stack: (rótulo, [(ícone em icons.json, nome, site)]). Cada item vira
+# um SVG próprio dentro de um link, porque uma imagem só não leva vários links.
 STACK = [
-    ("languages", [("lua", "Lua"), ("rust", "Rust"), ("typescript", "TypeScript"), ("c", "C"),
-                   ("python", "Python"), ("javascript", "JavaScript"), ("html5", "HTML"), ("css", "CSS")]),
-    ("web", [("react", "React"), ("nextdotjs", "Next.js"), ("astro", "Astro"), ("tailwindcss", "Tailwind CSS"),
-             ("nodedotjs", "Node.js"), ("pnpm", "pnpm")]),
-    ("systems", [("glfw", "GLFW"), ("rhai", "Rhai"),
-                            ("qemu", "QEMU"), ("cmake", "CMake"), ("gnu", "GCC / Make")]),
-    ("ml & iot", [("pytorch", "PyTorch"), ("mqtt", "MQTT"), ("eclipsemosquitto", "Mosquitto")]),
-    ("tooling", [("git", "Git"), ("github", "GitHub"), ("githubactions", "Actions"), ("docker", "Docker"),
-                 ("luarocks", "LuaRocks"), ("archlinux", "Arch Linux"), ("hyprland", "Hyprland")]),
-    ("editors", [("neovim", "Neovim"), ("vscode", "VS Code"), ("claude", "Claude Code")]),
+    ("languages", [("lua", "Lua", "https://www.lua.org"),
+                   ("rust", "Rust", "https://www.rust-lang.org"),
+                   ("typescript", "TypeScript", "https://www.typescriptlang.org"),
+                   ("c", "C", "https://en.cppreference.com/w/c"),
+                   ("python", "Python", "https://www.python.org"),
+                   ("javascript", "JavaScript", "https://developer.mozilla.org/en-US/docs/Web/JavaScript"),
+                   ("html5", "HTML", "https://developer.mozilla.org/en-US/docs/Web/HTML"),
+                   ("css", "CSS", "https://developer.mozilla.org/en-US/docs/Web/CSS")]),
+    ("web", [("react", "React", "https://react.dev"),
+             ("nextdotjs", "Next.js", "https://nextjs.org"),
+             ("astro", "Astro", "https://astro.build"),
+             ("tailwindcss", "Tailwind CSS", "https://tailwindcss.com"),
+             ("nodedotjs", "Node.js", "https://nodejs.org"),
+             ("pnpm", "pnpm", "https://pnpm.io")]),
+    ("systems", [("glfw", "GLFW", "https://www.glfw.org"),
+                 ("rhai", "Rhai", "https://rhai.rs"),
+                 ("qemu", "QEMU", "https://www.qemu.org"),
+                 ("cmake", "CMake", "https://cmake.org"),
+                 ("gnu", "GCC / Make", "https://gcc.gnu.org")]),
+    ("ml & iot", [("pytorch", "PyTorch", "https://pytorch.org"),
+                  ("mqtt", "MQTT", "https://mqtt.org"),
+                  ("eclipsemosquitto", "Mosquitto", "https://mosquitto.org")]),
+    ("tooling", [("git", "Git", "https://git-scm.com"),
+                 ("github", "GitHub", "https://github.com"),
+                 ("githubactions", "Actions", "https://github.com/features/actions"),
+                 ("docker", "Docker", "https://www.docker.com"),
+                 ("luarocks", "LuaRocks", "https://luarocks.org"),
+                 ("archlinux", "Arch Linux", "https://archlinux.org"),
+                 ("hyprland", "Hyprland", "https://hypr.land")]),
+    ("editors", [("neovim", "Neovim", "https://neovim.io"),
+                 ("vscode", "VS Code", "https://code.visualstudio.com"),
+                 ("claude", "Claude Code", "https://claude.com/product/claude-code")]),
 ]
 AREAS = ["language design & DSLs", "web frameworks & HTTP", "2D graphics",
          "kernels & low-level", "deep learning"]
@@ -89,10 +115,6 @@ def icon_fill(slug, c):
     # No escuro, cores apagadas somem; no claro, só as quase brancas.
     floor = 3 if _lum(c["bg"]) < 0.5 else 1.6
     return h if contrast(h, c["bg"]) >= floor else c["text"]
-
-
-def lang_color(lang, theme):
-    return (LANG_DARK if theme == "dark" else {}).get(lang, LANG.get(lang, "#8b949e"))
 
 
 def svg(w, h, body, title):
@@ -174,57 +196,60 @@ def section(c, num, name, note):
     return svg(W, H, "".join(b), f"{num} {name}")
 
 
-def chip(x, y, slug, name, c, size=24):
-    """Um item: ícone (24x24 do Simple Icons, escalado) e nome. Devolve (svg, largura)."""
-    k = size / 24
-    if slug and "svg" in ICONS[slug]:
+def icon(x, y, slug, c, size):
+    """O ícone com o canto de cima à esquerda em (x, y)."""
+    ic = ICONS[slug]
+    if "svg" in ic:
         # Logo colorido do próprio projeto: um <svg> aninhado, com ids prefixados.
-        ic = ICONS[slug]
         inner = re.sub(r'id="([^"]+)"', rf'id="{slug}-\1"', ic["svg"].replace("xlink:href=", "href="))
         inner = re.sub(r'url\(#([^)]+)\)', rf'url(#{slug}-\1)', inner)
         inner = re.sub(r'href="#([^"]+)"', rf'href="#{slug}-\1"', inner)
-        g = (f'<svg x="{x}" y="{y - size + 4}" width="{size}" height="{size}" viewBox="{ic["viewBox"]}">'
-             f'{inner}</svg>')
-    elif slug:
-        g = (f'<g transform="translate({x},{y - size + 4}) scale({k:.4f})">'
-             f'<path d="{ICONS[slug]["path"]}" fill="{icon_fill(slug, c)}"/></g>')
+        return f'<svg x="{x}" y="{y}" width="{size}" height="{size}" viewBox="{ic["viewBox"]}">{inner}</svg>'
+    return (f'<g transform="translate({x},{y}) scale({size / 24:.4f})">'
+            f'<path d="{ic["path"]}" fill="{icon_fill(slug, c)}"/></g>')
+
+
+def chip(c, slug, name, link=True):
+    """Uma ferramenta: ícone e nome numa pílula. Sem ícone (as áreas), borda tracejada."""
+    H, size = 34, 18
+    tw = len(name) * 8.5
+    if slug:
+        W = round(12 + size + 8 + tw + 14)
+        body = icon(12, (H - size) / 2, slug, c, size) + t(12 + size + 8, 22, name, 14, c["text"])
     else:
-        g = (f'<rect x="{x + 1}" y="{y - size + 5}" width="{size - 2}" height="{size - 2}" rx="5" fill="none" stroke="{c["muted"]}"/>'
-             + t(x + size / 2, y - 1, name[0], 14, c["muted"], weight=600, anchor="middle"))
-    if slug is False:  # só texto (as áreas)
-        return t(x, y, name, 18, c["text"]), len(name) * 10.9
-    label = t(x + size + 10, y, name, 19, c["text"])
-    return g + label, size + 10 + len(name) * 11.5
+        W = round(14 + tw + 14)
+        body = t(14, 22, name, 14, c["muted"])
+    dash = '' if link else ' stroke-dasharray="3 3"'
+    edge = f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="8" fill="{c["panel"]}" stroke="{c["border"]}"{dash}/>'
+    return svg(W, H, edge + body, name)
 
 
-def stack(c, theme):
-    W = 1200
-    x0, x1, gap, rowh = 236, W - 32, 32, 44
-    y = 48
-    body = []
-    groups = STACK + [("areas", [(False, a) for a in AREAS])]
-    for gi, (label, items) in enumerate(groups):
-        body.append(t(32, y, label, 16, c["muted"], extra='letter-spacing="1"'))
-        # Quantas linhas o grupo pede; depois reparte os itens por igual entre elas.
-        widths = [chip(0, 0, sl, n, c)[1] for sl, n in items]
-        lines, x = 1, x0
-        for w in widths:
-            if x + w > x1 and x > x0:
-                lines, x = lines + 1, x0
-            x += w + gap
-        per = math.ceil(len(items) / lines)
-        for i, (slug, name) in enumerate(items):
-            if i and i % per == 0:
-                y += rowh
-            x = x0 + sum(widths[j] + gap for j in range(i - i % per, i))
-            body.append(chip(x, y, slug, name, c)[0])
-        if gi < len(groups) - 1:
-            body.append(f'<path d="M24 {y + 20}H{W - 24}" stroke="{c["border"]}" stroke-opacity="0.6"/>')
-        y += rowh + 16
-    H = y - 16
-    head = [frame(W, H, c), f'<path d="M{x0 - 22} 20V{H - 20}" stroke="{c["border"]}"/>']
-    names = ", ".join(n for _, items in STACK for _, n in items)
-    return svg(W, H, "".join(head + body), "Stack: " + names)
+def group_label(c, label, count):
+    W, H = 420, 30
+    body = (f'<rect x="1" y="11" width="6" height="6" fill="{c["accent"]}"/>'
+            + t(16, 19, label, 13, c["muted"], extra='letter-spacing="1.5"')
+            + t(16 + len(label) * 9.3 + 10, 19, f"[{count}]", 12, c["faint"]))
+    return svg(W, H, body, label)
+
+
+def link_button(c, kind, text, url):
+    H, size = 40, 20
+    label = kind
+    W = round(14 + size + 10 + len(label) * 8.6 + 14 + len(text) * 8 + 12 + 12 + 14)
+    if kind == "linkedin":
+        ic = (f'<rect x="14" y="{(H - size) / 2}" width="{size}" height="{size}" rx="4" fill="#0a66c2"/>'
+              + t(14 + size / 2, H / 2 + 5, "in", 13, "#ffffff", SANS, 700, anchor="middle"))
+    else:  # site: um globo
+        cx, cy, r = 14 + size / 2, H / 2, size / 2 - 1
+        ic = (f'<g fill="none" stroke="{c["accent"]}" stroke-width="1.4"><circle cx="{cx}" cy="{cy}" r="{r}"/>'
+              f'<ellipse cx="{cx}" cy="{cy}" rx="{r * 0.45:.1f}" ry="{r}"/><path d="M{cx - r} {cy}H{cx + r}"/></g>')
+    x = 14 + size + 10
+    body = ic + t(x, 25, label, 14, c["text"], weight=600)
+    x += len(label) * 8.6 + 14
+    body += f'<path d="M{x - 7:.0f} 12V28" stroke="{c["border"]}"/>' + t(x, 25, text, 13, c["muted"])
+    body += t(W - 14, 25, "↗", 14, c["accent"], anchor="end")
+    edge = f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="10" fill="{c["panel"]}" stroke="{c["border"]}"/>'
+    return svg(W, H, edge + body, f"{kind}: {text}")
 
 
 STATUS = {"active": "active", "early": "early stage", "experimental": "experimental",
@@ -240,18 +265,18 @@ def card(c, theme, name, lang, status, desc, W=590, H=170, size=19, wrap=54):
     b.append(t(W - 24 - pw / 2, 41, label, 15, c["accent"], anchor="middle"))
     for i, line in enumerate(textwrap.wrap(desc, wrap)[:2]):
         b.append(t(24, 86 + i * 26, line, size, c["muted"], SANS))
-    b.append(f'<circle cx="31" cy="{H-29}" r="7" fill="{lang_color(lang, theme)}"/>')
-    b.append(t(46, H - 23, lang, 16, c["muted"]))
+    b.append(icon(24, H - 44, LANG_ICON[lang], c, 20))
+    b.append(t(54, H - 28, lang, 16, c["muted"]))
     return svg(W, H, "".join(b), f"{name}: {desc}")
 
 
 def small(c, theme, name, lang, desc):
     W, H = 390, 130
     b = [frame(W, H, c)]
-    b.append(t(20, 40, name if len(name) <= 24 else name[:22] + "…", 19, c["text"], weight=600))
+    b.append(t(20, 40, name if len(name) <= 26 else name[:24] + "…", 19, c["text"], weight=600))
     for i, line in enumerate(textwrap.wrap(desc, 38)[:2]):
         b.append(t(20, 74 + i * 24, line, 17, c["muted"], SANS))
-    b.append(f'<circle cx="{W-26}" cy="34" r="6" fill="{lang_color(lang, theme)}"/>')
+    b.append(icon(W - 42, 20, LANG_ICON[lang], c, 22))
     return svg(W, H, "".join(b), f"{name}: {desc}")
 
 
@@ -284,17 +309,25 @@ def stats_pic(kind, alt, height):
             f'<img src="{escape(stats(kind, "light"))}" alt="{alt}" height="{height}"></picture>')
 
 
+def chip_id(slug, name):
+    return slug or "area-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
 def readme():
     repo = lambda n: f"https://github.com/{USER}/{n}"
     out = ['<!-- Gerado por assets/build.py: edite os dados lá e rode o script. -->', "",
            f'<p align="center">{pic("header.svg", f"Davi (@{USER}): systems, graphics & language tooling", "100%")}</p>', "",
            '<p align="center">',
-           f'  <a href="https://{USER}.github.io"><code>{USER}.github.io</code></a>&nbsp;&nbsp;·&nbsp;&nbsp;',
-           '  <a href="https://www.linkedin.com/in/davi-dos-santos-passos-b80089317/"><code>linkedin</code></a>',
+           "  " + "&nbsp;\n  ".join(pic(f"link-{k}.svg", f"{k}: {txt}", href=url) for k, txt, url in LINKS),
            '</p>', "", "<br>", "",
-           pic("s-stack.svg", "01 Stack", "100%"), "",
-           f'<p align="center">{pic("stack.svg", "Stack: " + ", ".join(n for _, items in STACK for _, n in items), "100%")}</p>', "", "<br>", "",
-           pic("s-work.svg", "02 Selected work", "100%"), "", '<p align="center">']
+           pic("s-stack.svg", "01 Stack", "100%"), ""]
+    for gi, (label, items) in enumerate(STACK + [("areas", [(None, a, None) for a in AREAS])]):
+        out.append("<p>")
+        out.append("  " + pic(f"stack/g{gi}.svg", label) + "<br>")
+        for slug, name, url in items:
+            out.append("  " + pic(f"stack/{chip_id(slug, name)}.svg", name, href=url))
+        out.append("</p>")
+    out += ["", "<br>", "", pic("s-work.svg", "02 Selected work", "100%"), "", '<p align="center">']
     for i, (name, *_ , desc) in enumerate(PROJECTS):
         out.append("  " + pic(f"p-{name}.svg", f"{name}: {desc}", "49%", repo(name)) + ("&nbsp;" if i % 2 == 0 else "<br>"))
     out += ["</p>", "", "<br>", "", pic("s-libs.svg", "03 Libraries", "100%"), "", '<p align="center">']
@@ -319,7 +352,13 @@ def main():
         write(theme, "s-libs.svg", section(c, "03", "Libraries", "lua"))
         write(theme, "s-archive.svg", section(c, "04", "Archive", "experiments / on hold"))
         write(theme, "s-metrics.svg", section(c, "05", "Metrics", "github-stats-extended"))
-        write(theme, "stack.svg", stack(c, theme))
+        groups = STACK + [("areas", [(None, a, None) for a in AREAS])]
+        for gi, (label, items) in enumerate(groups):
+            write(theme, f"stack/g{gi}.svg", group_label(c, label, len(items)))
+            for slug, name, url in items:
+                write(theme, f"stack/{chip_id(slug, name)}.svg", chip(c, slug, name, link=bool(url)))
+        for k, txt, url in LINKS:
+            write(theme, f"link-{k}.svg", link_button(c, k, txt, url))
         for name, lang, status, desc in PROJECTS:
             write(theme, f"p-{name}.svg", card(c, theme, name, lang, status, desc))
         for name, lang, desc in LIBRARIES + ARCHIVE:

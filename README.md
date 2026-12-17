@@ -53,7 +53,6 @@
   <a href="https://www.docker.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack/docker.svg"><img src="assets/light/stack/docker.svg" alt="Docker"></picture></a>
   <a href="https://luarocks.org"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack/luarocks.svg"><img src="assets/light/stack/luarocks.svg" alt="LuaRocks"></picture></a>
   <a href="https://archlinux.org"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack/archlinux.svg"><img src="assets/light/stack/archlinux.svg" alt="Arch Linux"></picture></a>
-  <a href="https://hypr.land"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack/hyprland.svg"><img src="assets/light/stack/hyprland.svg" alt="Hyprland"></picture></a>
 </p>
 <p>
   <picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack/g5.svg"><img src="assets/light/stack/g5.svg" alt="editors"></picture><br>
